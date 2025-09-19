@@ -1,0 +1,114 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* New warm color palette inspired by Casa Portufornia design */
+  --background: oklch(0.97 0.02 15); /* Soft blush pink background */
+  --foreground: oklch(0.2 0.05 160); /* Deep forest green for text */
+  --card: oklch(0.99 0.01 15); /* Slightly lighter blush for cards */
+  --card-foreground: oklch(0.2 0.05 160);
+  --popover: oklch(0.99 0.01 15);
+  --popover-foreground: oklch(0.2 0.05 160);
+  --primary: oklch(0.35 0.15 160); /* Rich forest green primary */
+  --primary-foreground: oklch(0.99 0.01 15);
+  --secondary: oklch(0.92 0.03 15); /* Muted blush secondary */
+  --secondary-foreground: oklch(0.2 0.05 160);
+  --muted: oklch(0.94 0.02 15); /* Light blush muted */
+  --muted-foreground: oklch(0.45 0.03 160); /* Medium green for muted text */
+  --accent: oklch(0.7 0.15 45); /* Warm coral accent */
+  --accent-foreground: oklch(0.99 0.01 15);
+  --destructive: oklch(0.6 0.2 25); /* Warm red for destructive actions */
+  --destructive-foreground: oklch(0.99 0.01 15);
+  --border: oklch(0.88 0.03 15); /* Soft blush border */
+  --input: oklch(0.95 0.02 15); /* Light blush input background */
+  --ring: oklch(0.35 0.15 160); /* Forest green focus ring */
+  --chart-1: oklch(0.35 0.15 160); /* Forest green */
+  --chart-2: oklch(0.7 0.15 45); /* Coral */
+  --chart-3: oklch(0.5 0.12 180); /* Teal */
+  --chart-4: oklch(0.65 0.18 25); /* Warm orange */
+  --chart-5: oklch(0.45 0.1 200); /* Deep blue */
+  --radius: 0.75rem;
+  --sidebar: oklch(0.96 0.02 15);
+  --sidebar-foreground: oklch(0.2 0.05 160);
+  --sidebar-primary: oklch(0.35 0.15 160);
+  --sidebar-primary-foreground: oklch(0.99 0.01 15);
+  --sidebar-accent: oklch(0.92 0.03 15);
+  --sidebar-accent-foreground: oklch(0.2 0.05 160);
+  --sidebar-border: oklch(0.88 0.03 15);
+  --sidebar-ring: oklch(0.35 0.15 160);
+}
+
+.dark {
+  /* Dark theme with deep forest green background and warm accents */
+  --background: oklch(0.15 0.05 160); /* Deep forest green background */
+  --foreground: oklch(0.95 0.02 15); /* Light blush text */
+  --card: oklch(0.18 0.05 160);
+  --card-foreground: oklch(0.95 0.02 15);
+  --popover: oklch(0.18 0.05 160);
+  --popover-foreground: oklch(0.95 0.02 15);
+  --primary: oklch(0.7 0.15 45); /* Coral primary in dark mode */
+  --primary-foreground: oklch(0.15 0.05 160);
+  --secondary: oklch(0.25 0.05 160);
+  --secondary-foreground: oklch(0.95 0.02 15);
+  --muted: oklch(0.22 0.05 160);
+  --muted-foreground: oklch(0.7 0.03 15);
+  --accent: oklch(0.7 0.15 45);
+  --accent-foreground: oklch(0.15 0.05 160);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.95 0.02 15);
+  --border: oklch(0.25 0.05 160);
+  --input: oklch(0.22 0.05 160);
+  --ring: oklch(0.7 0.15 45);
+  --chart-1: oklch(0.7 0.15 45);
+  --chart-2: oklch(0.5 0.12 180);
+  --chart-3: oklch(0.65 0.18 25);
+  --chart-4: oklch(0.45 0.1 200);
+  --chart-5: oklch(0.6 0.15 300);
+  --sidebar: oklch(0.18 0.05 160);
+  --sidebar-foreground: oklch(0.95 0.02 15);
+  --sidebar-primary: oklch(0.7 0.15 45);
+  --sidebar-primary-foreground: oklch(0.15 0.05 160);
+  --sidebar-accent: oklch(0.25 0.05 160);
+  --sidebar-accent-foreground: oklch(0.95 0.02 15);
+  --sidebar-border: oklch(0.25 0.05 160);
+  --sidebar-ring: oklch(0.7 0.15 45);
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .page-enter {
+    @apply opacity-0 translate-y-4;
+  }
+
+  .page-enter-active {
+    @apply opacity-100 translate-y-0 transition-all duration-500 ease-out;
+  }
+
+  .page-exit {
+    @apply opacity-100 translate-y-0;
+  }
+
+  .page-exit-active {
+    @apply opacity-0 -translate-y-4 transition-all duration-300 ease-in;
+  }
+
+  /* Smooth hover transitions for interactive elements */
+  .smooth-hover {
+    @apply transition-all duration-300 ease-out;
+  }
+
+  /* Loading animation */
+  .loading-pulse {
+    @apply animate-pulse;
+  }
+}
