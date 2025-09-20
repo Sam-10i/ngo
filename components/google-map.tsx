@@ -132,6 +132,14 @@ export default function GoogleMap({
       }
 
       setMap(newMap)
+
+      // Ensure map renders after container layout settles
+      setTimeout(() => {
+        try {
+          window.google.maps.event.trigger(newMap, 'resize')
+          newMap.setCenter(mumbaiCenter)
+        } catch {}
+      }, 0)
     }
   }, [isLoaded, map, onMapClick])
 
@@ -144,16 +152,16 @@ export default function GoogleMap({
       // Create new markers
       const newMarkers = loadedNGOs.map((ngo) => {
         const marker = new window.google.maps.Marker({
-          position: { lat: ngo.latitude, lng: ngo.longitude },
+          position: { lat: Number(ngo.latitude), lng: Number(ngo.longitude) },
           map: map,
           title: ngo.name,
           icon: {
             url:
               "data:image/svg+xml;charset=UTF-8," +
               encodeURIComponent(`
-              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="16" cy="16" r="12" fill="#059669" stroke="#ffffff" strokeWidth="2"/>
-                <path d="M16 8L16 24M8 16L24 16" stroke="#ffffff" strokeWidth="2" strokeLinecap="round"/>
+              <svg width=\"32\" height=\"32\" viewBox=\"0 0 32 32\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">
+                <circle cx=\"16\" cy=\"16\" r=\"12\" fill=\"#059669\" stroke=\"#ffffff\" stroke-width=\"2\"/>
+                <path d=\"M16 8L16 24M8 16L24 16\" stroke=\"#ffffff\" stroke-width=\"2\" stroke-linecap=\"round\"/>
               </svg>
             `),
             scaledSize: new window.google.maps.Size(32, 32),
@@ -164,18 +172,18 @@ export default function GoogleMap({
         // Create info window
         const infoWindow = new window.google.maps.InfoWindow({
           content: `
-            <div class="p-3 max-w-sm">
-              <h3 class="font-semibold text-lg text-emerald-700 mb-2">${ngo.name}</h3>
-              <p class="text-sm text-gray-600 mb-2">${ngo.description}</p>
-              ${ngo.address ? `<p class="text-xs text-gray-500 mb-2 flex items-center gap-1"><span>📍</span>${ngo.address}</p>` : ''}
-              <div class="space-y-1 mb-3 text-xs">
-                ${ngo.email ? `<div class="flex items-center gap-2 text-gray-600"><span>✉️</span>${ngo.email}</div>` : ''}
-                ${ngo.phone ? `<div class="flex items-center gap-2 text-gray-600"><span>📞</span>${ngo.phone}</div>` : ''}
-                ${ngo.website ? `<div class="flex items-center gap-2 text-gray-600"><span>🌐</span><a href="${ngo.website}" target="_blank" class="text-blue-600 hover:underline">Website</a></div>` : ''}
+            <div class=\"p-3 max-w-sm\">
+              <h3 class=\"font-semibold text-lg text-emerald-700 mb-2\">${ngo.name}</h3>
+              <p class=\"text-sm text-gray-600 mb-2\">${ngo.description ?? ''}</p>
+              ${ngo.address ? `<p class=\"text-xs text-gray-500 mb-2 flex items-center gap-1\"><span>📍</span>${ngo.address}</p>` : ''}
+              <div class=\"space-y-1 mb-3 text-xs\">
+                ${ngo.email ? `<div class=\"flex items-center gap-2 text-gray-600\"><span>✉️</span>${ngo.email}</div>` : ''}
+                ${ngo.phone ? `<div class=\"flex items-center gap-2 text-gray-600\"><span>📞</span>${ngo.phone}</div>` : ''}
+                ${ngo.website ? `<div class=\"flex items-center gap-2 text-gray-600\"><span>🌐</span><a href=\"${ngo.website}\" target=\"_blank\" class=\"text-blue-600 hover:underline\">Website</a></div>` : ''}
               </div>
               <button 
-                onclick="window.selectNGO('${ngo.id}')" 
-                class="w-full bg-emerald-600 text-white px-3 py-2 rounded text-sm hover:bg-emerald-700 transition-colors"
+                onclick=\"window.selectNGO('${ngo.id}')\" 
+                class=\"w-full bg-emerald-600 text-white px-3 py-2 rounded text-sm hover:bg-emerald-700 transition-colors\"
               >
                 Select for Donation
               </button>
@@ -197,6 +205,18 @@ export default function GoogleMap({
       })
 
       setMarkers(newMarkers)
+
+      // Fit map to markers so they are visible
+      try {
+        const bounds = new window.google.maps.LatLngBounds()
+        loadedNGOs.forEach((ngo) => bounds.extend({ lat: Number(ngo.latitude), lng: Number(ngo.longitude) }))
+        if (loadedNGOs.length === 1) {
+          map.setCenter({ lat: Number(loadedNGOs[0].latitude), lng: Number(loadedNGOs[0].longitude) })
+          map.setZoom(14)
+        } else {
+          map.fitBounds(bounds)
+        }
+      } catch {}
 
       // Add global function to select NGO from info window
       window.selectNGO = (ngoId: string) => {
@@ -225,15 +245,26 @@ export default function GoogleMap({
           url:
             "data:image/svg+xml;charset=UTF-8," +
             encodeURIComponent(`
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="20" cy="20" r="16" fill="#dc2626" stroke="#ffffff" strokeWidth="3"/>
-              <path d="M20 10L20 30M10 20L30 20" stroke="#ffffff" strokeWidth="2" strokeLinecap="round"/>
+            <svg width=\"40\" height=\"40\" viewBox=\"0 0 40 40\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">
+              <circle cx=\"20\" cy=\"20\" r=\"16\" fill=\"#dc2626\" stroke=\"#ffffff\" strokeWidth=\"3\"/>
+              <path d=\"M20 10L20 30M10 20L30 20\" stroke=\"#ffffff\" strokeWidth=\"2\" strokeLinecap=\"round\"/>
             </svg>
           `),
           scaledSize: new window.google.maps.Size(40, 40),
           anchor: new window.google.maps.Point(20, 20),
         },
       })
+
+      // Center and zoom map to the selected location
+      try {
+        map.panTo({ lat: selectedLocation.lat, lng: selectedLocation.lng })
+        const currentZoom = map.getZoom?.() ?? 12
+        if (currentZoom < 14) {
+          map.setZoom?.(14)
+        }
+      } catch (e) {
+        // no-op
+      }
 
       setSelectedMarker(marker)
     }
@@ -262,7 +293,7 @@ export default function GoogleMap({
 
   if (!isLoaded) {
     return (
-      <div className="h-full bg-gradient-to-br from-primary/10 to-accent/10 flex items-center justify-center">
+      <div className="h-full min-h-[360px] bg-gradient-to-br from-primary/10 to-accent/10 flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto animate-pulse">
             <MapPin className="h-8 w-8 text-primary" />
@@ -277,8 +308,8 @@ export default function GoogleMap({
   }
 
   return (
-    <div className="relative h-full">
-      <div ref={mapRef} className="w-full h-full rounded-lg" />
+    <div className="relative h-full min-h-[360px]">
+      <div ref={mapRef} className="absolute inset-0 w-full h-full rounded-lg" />
 
       {/* Map Controls */}
       {showNGOs && (

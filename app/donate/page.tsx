@@ -10,7 +10,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CheckCircle, Package, Users, Heart, MapPin, Building } from 'lucide-react'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { CheckCircle, Package, Users, Heart, MapPin, Building, CreditCard, Gift, IndianRupee } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import dynamic from 'next/dynamic'
 
 // Dynamically import map to avoid SSR issues
@@ -44,11 +46,23 @@ export default function DonatePage() {
   const [selectedNGO, setSelectedNGO] = useState<NGO | null>(null)
   const [showMap, setShowMap] = useState(false)
 
+  const [donationType, setDonationType] = useState<'money' | 'items'>('money')
   const [formData, setFormData] = useState({
+    // Common fields
+    fullName: '',
+    email: '',
+    ngoId: 'general',
+    
+    // Money donation fields
+    amount: '',
+    customAmount: '',
+    
+    // Item donation fields
     itemName: '',
     quantity: '',
     description: '',
-    ngoId: ''
+    category: '',
+    additionalDetails: ''
   })
 
   // Load NGOs and handle URL parameters
@@ -81,8 +95,12 @@ export default function DonatePage() {
   }
 
   const handleNGOSelect = (ngoId: string) => {
-    const ngo = ngos.find(n => n.id === ngoId)
-    setSelectedNGO(ngo || null)
+    if (ngoId === 'general') {
+      setSelectedNGO(null)
+    } else {
+      const ngo = ngos.find(n => n.id === ngoId)
+      setSelectedNGO(ngo || null)
+    }
     setFormData(prev => ({ ...prev, ngoId }))
   }
 
@@ -101,17 +119,27 @@ export default function DonatePage() {
       return
     }
 
-    if (!formData.itemName.trim() || !formData.quantity.trim() || !formData.description.trim()) {
-      setErrorMessage('Please fill in all fields.')
+    if (!formData.fullName.trim() || !formData.email.trim()) {
+      setErrorMessage('Please fill in your name and email.')
       setSubmitStatus('error')
       return
     }
 
-    const quantity = parseInt(formData.quantity)
-    if (isNaN(quantity) || quantity <= 0) {
-      setErrorMessage('Quantity must be a positive number.')
-      setSubmitStatus('error')
-      return
+    if (donationType === 'money') {
+      const amount = formData.customAmount || formData.amount
+      if (!amount || parseFloat(amount) <= 0) {
+        setErrorMessage('Please select or enter a valid donation amount.')
+        setSubmitStatus('error')
+        return
+      }
+    }
+
+    if (donationType === 'items') {
+      if (!formData.category.trim()) {
+        setErrorMessage('Please select a donation category.')
+        setSubmitStatus('error')
+        return
+      }
     }
 
     setIsSubmitting(true)
@@ -125,10 +153,18 @@ export default function DonatePage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          itemName: formData.itemName.trim(),
-          quantity: quantity,
-          description: formData.description.trim(),
-          ngoId: formData.ngoId || null,
+          type: donationType,
+          fullName: formData.fullName.trim(),
+          email: formData.email.trim(),
+          ngoId: formData.ngoId === 'general' ? null : formData.ngoId,
+          ...(donationType === 'money' ? {
+            amount: parseFloat(formData.customAmount || formData.amount),
+            currency: 'INR'
+          } : {
+            category: formData.category,
+            quantity: formData.quantity.trim(),
+            description: formData.additionalDetails.trim()
+          })
         }),
       })
 
@@ -139,10 +175,16 @@ export default function DonatePage() {
 
       setSubmitStatus('success')
       setFormData({
+        fullName: '',
+        email: '',
+        ngoId: 'general',
+        amount: '',
+        customAmount: '',
         itemName: '',
         quantity: '',
         description: '',
-        ngoId: ''
+        category: '',
+        additionalDetails: ''
       })
       setSelectedNGO(null)
 
@@ -170,6 +212,19 @@ export default function DonatePage() {
     )
   }
 
+  const predefinedAmounts = [25, 50, 100, 250, 500, 1000]  // In INR
+  const donationCategories = [
+    'Food & Beverages',
+    'Clothing & Textiles', 
+    'Books & Educational Materials',
+    'Medical Supplies',
+    'Electronics & Appliances',
+    'Toys & Games',
+    'Household Items',
+    'Sports Equipment',
+    'Other'
+  ]
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <div className="text-center mb-8">
@@ -179,229 +234,232 @@ export default function DonatePage() {
         </p>
       </div>
 
-      {/* Impact Stats */}
-      <div className="grid md:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <Package className="h-8 w-8 text-primary mx-auto mb-2" />
-            <div className="text-2xl font-bold">1,234</div>
-            <p className="text-sm text-muted-foreground">Items Donated</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <Users className="h-8 w-8 text-primary mx-auto mb-2" />
-            <div className="text-2xl font-bold">567</div>
-            <p className="text-sm text-muted-foreground">Families Helped</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <Heart className="h-8 w-8 text-primary mx-auto mb-2" />
-            <div className="text-2xl font-bold">89</div>
-            <p className="text-sm text-muted-foreground">Active Donors</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Main Donation Form */}
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader>
+          <CardTitle className="text-2xl text-center">Choose Your Donation Type</CardTitle>
+          <CardDescription className="text-center">
+            Select how you'd like to contribute to our cause
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {submitStatus === 'success' && (
+            <Alert className="mb-6 border-green-200 bg-green-50">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <AlertDescription className="text-green-800">
+                Thank you! Your donation has been submitted successfully. You'll receive an email confirmation.
+              </AlertDescription>
+            </Alert>
+          )}
 
-      <div className="grid md:grid-cols-2 gap-8">
-        {/* Donation Form */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Donation Details</CardTitle>
-            <CardDescription>
-              Please provide information about what you'd like to donate.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {submitStatus === 'success' && (
-              <Alert className="mb-6 border-green-200 bg-green-50">
-                <CheckCircle className="h-4 w-4 text-green-600" />
-                <AlertDescription className="text-green-800">
-                  Thank you! Your donation has been submitted successfully. You'll receive an email confirmation once it's reviewed.
-                </AlertDescription>
-              </Alert>
-            )}
+          {submitStatus === 'error' && (
+            <Alert className="mb-6 border-red-200 bg-red-50">
+              <AlertDescription className="text-red-800">
+                {errorMessage}
+              </AlertDescription>
+            </Alert>
+          )}
 
-            {submitStatus === 'error' && (
-              <Alert className="mb-6 border-red-200 bg-red-50">
-                <AlertDescription className="text-red-800">
-                  {errorMessage}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* NGO Selection */}
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Donation Type Selector */}
+            <div className="space-y-4">
+              <RadioGroup value={donationType} onValueChange={(value) => setDonationType(value as 'money' | 'items')} className="grid grid-cols-2 gap-4">
+                <div>
+                  <RadioGroupItem value="money" id="money" className="peer sr-only" />
+                  <Label
+                    htmlFor="money"
+                    className={cn(
+                      "flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-all",
+                      donationType === 'money' && "border-primary bg-primary/5"
+                    )}
+                  >
+                    <CreditCard className="mb-3 h-6 w-6" />
+                    <span className="text-sm font-medium">Donate Money</span>
+                  </Label>
+                </div>
+                <div>
+                  <RadioGroupItem value="items" id="items" className="peer sr-only" />
+                  <Label
+                    htmlFor="items"
+                    className={cn(
+                      "flex flex-col items-center justify-between rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-all",
+                      donationType === 'items' && "border-primary bg-primary/5"
+                    )}
+                  >
+                    <Gift className="mb-3 h-6 w-6" />
+                    <span className="text-sm font-medium">Donate Items</span>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+            {/* Common Fields */}
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>NGO Selection</Label>
-                <div className="space-y-3 mt-2">
-                  <Select value={formData.ngoId} onValueChange={handleNGOSelect}>
+                <Label htmlFor="fullName">Full Name *</Label>
+                <Input
+                  id="fullName"
+                  name="fullName"
+                  placeholder="Enter your full name"
+                  value={formData.fullName}
+                  onChange={handleInputChange}
+                  required
+                  disabled={isSubmitting}
+                />
+              </div>
+              <div>
+                <Label htmlFor="email">Email Address *</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  required
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+
+            {/* Money Donation Fields */}
+            {donationType === 'money' && (
+              <div className="space-y-4">
+                <div>
+                  <Label>Donation Amount * (INR)</Label>
+                  <div className="grid grid-cols-3 gap-3 mt-2">
+                    {predefinedAmounts.map((amount) => (
+                      <Button
+                        key={amount}
+                        type="button"
+                        variant={formData.amount === amount.toString() ? "default" : "outline"}
+                        className="h-12 text-lg"
+                        onClick={() => setFormData(prev => ({ ...prev, amount: amount.toString(), customAmount: '' }))}
+                        disabled={isSubmitting}
+                      >
+                        <IndianRupee className="h-4 w-4 mr-1" />
+                        {amount}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                
+                <div>
+                  <Label htmlFor="customAmount">Custom Amount</Label>
+                  <div className="relative">
+                    <IndianRupee className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="customAmount"
+                      name="customAmount"
+                      type="number"
+                      placeholder="Enter custom amount"
+                      className="pl-9"
+                      value={formData.customAmount}
+                      onChange={(e) => {
+                        handleInputChange(e)
+                        setFormData(prev => ({ ...prev, amount: '' }))
+                      }}
+                      min="1"
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                </div>
+
+                <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <div className="flex items-center gap-2 text-blue-800">
+                    <CheckCircle className="h-4 w-4" />
+                    <span className="text-sm font-medium">Secure payment processing powered by Stripe. Your payment information is encrypted and safe.</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Items Donation Fields */}
+            {donationType === 'items' && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="category">Donation Category *</Label>
+                  <Select value={formData.category} onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select an NGO or leave blank for general pool" />
+                      <SelectValue placeholder="Select donation category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">General Pool (All NGOs can see)</SelectItem>
-                      {ngos.map((ngo) => (
-                        <SelectItem key={ngo.id} value={ngo.id}>
-                          {ngo.name} - {ngo.city}
+                      {donationCategories.map((category) => (
+                        <SelectItem key={category} value={category}>
+                          {category}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowMap(!showMap)}
-                    >
-                      <MapPin className="h-4 w-4 mr-1" />
-                      {showMap ? 'Hide Map' : 'View NGOs on Map'}
-                    </Button>
-                    {selectedNGO && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedNGO(null)
-                          setFormData(prev => ({ ...prev, ngoId: '' }))
-                        }}
-                      >
-                        Clear Selection
-                      </Button>
-                    )}
+                </div>
+
+                <div>
+                  <Label htmlFor="quantity">Quantity/Description</Label>
+                  <Input
+                    id="quantity"
+                    name="quantity"
+                    placeholder="e.g., 5 bags of clothes, 20 canned goods"
+                    value={formData.quantity}
+                    onChange={handleInputChange}
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="additionalDetails">Additional Details</Label>
+                  <Textarea
+                    id="additionalDetails"
+                    name="additionalDetails"
+                    placeholder="Describe the items, condition, pickup preferences, etc."
+                    value={formData.additionalDetails}
+                    onChange={handleInputChange}
+                    rows={4}
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                  <div className="flex items-center gap-2 text-green-800">
+                    <CheckCircle className="h-4 w-4" />
+                    <span className="text-sm font-medium">We'll contact you within 24 hours to arrange pickup or drop-off at one of our locations.</span>
                   </div>
-                  
-                  {selectedNGO && (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                      <div className="flex items-start gap-3">
-                        <Building className="h-5 w-5 text-emerald-600 mt-0.5" />
-                        <div className="flex-1">
-                          <h4 className="font-medium text-emerald-800">{selectedNGO.name}</h4>
-                          <p className="text-sm text-emerald-700 mt-1">{selectedNGO.description}</p>
-                          <div className="flex items-center gap-2 text-xs text-emerald-600 mt-1">
-                            <MapPin className="h-3 w-3" />
-                            <span>{selectedNGO.city}</span>
-                            {selectedNGO.address && <span>• {selectedNGO.address}</span>}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {showMap && (
-                    <div className="h-[400px] border rounded-lg overflow-hidden">
-                      <GoogleMap
-                        ngos={ngos}
-                        selectedNGO={selectedNGO}
-                        onNGOSelect={handleMapNGOSelect}
-                        showNGOs={true}
-                      />
-                    </div>
-                  )}
                 </div>
               </div>
+            )}
 
-              <div>
-                <Label htmlFor="itemName">Item Name *</Label>
-                <Input
-                  id="itemName"
-                  name="itemName"
-                  placeholder="e.g., Winter clothes, Books, Toys"
-                  value={formData.itemName}
-                  onChange={handleInputChange}
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="quantity">Quantity *</Label>
-                <Input
-                  id="quantity"
-                  name="quantity"
-                  type="number"
-                  placeholder="e.g., 5"
-                  value={formData.quantity}
-                  onChange={handleInputChange}
-                  min="1"
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="description">Description *</Label>
-                <Textarea
-                  id="description"
-                  name="description"
-                  placeholder="Please describe the condition, size, or any other relevant details about your donation..."
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  rows={4}
-                  required
-                  disabled={isSubmitting}
-                />
-              </div>
-
-              <Button 
-                type="submit" 
-                className="w-full" 
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Submitting...' : 'Submit Donation'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Donation Guidelines */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Donation Guidelines</CardTitle>
-            <CardDescription>
-              Please review these guidelines before submitting your donation.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <h4 className="font-semibold text-green-700 mb-2">✅ We Accept:</h4>
-              <ul className="text-sm space-y-1 text-muted-foreground">
-                <li>• Clean, gently used clothing</li>
-                <li>• Books and educational materials</li>
-                <li>• Toys in good condition</li>
-                <li>• Non-perishable food items</li>
-                <li>• Household items and appliances</li>
-                <li>• Medical supplies and equipment</li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-red-700 mb-2">❌ We Cannot Accept:</h4>
-              <ul className="text-sm space-y-1 text-muted-foreground">
-                <li>• Damaged or broken items</li>
-                <li>• Expired food or medications</li>
-                <li>• Used underwear or socks</li>
-                <li>• Weapons or dangerous items</li>
-                <li>• Items with safety recalls</li>
-              </ul>
-            </div>
-
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <h4 className="font-semibold text-blue-800 mb-2">📋 Next Steps:</h4>
-              <ol className="text-sm space-y-1 text-blue-700">
-                <li>1. Submit this form</li>
-                <li>2. Wait for email confirmation</li>
-                <li>3. We'll contact you about pickup/drop-off</li>
-                <li>4. Your donation helps families in need!</li>
-              </ol>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            <Button 
+              type="submit" 
+              className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 text-lg" 
+              disabled={isSubmitting}
+            >
+              {donationType === 'money' ? (
+                isSubmitting ? (
+                  <>
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Processing Payment...
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Proceed to Payment
+                  </>
+                )
+              ) : (
+                isSubmitting ? (
+                  <>
+                    <Gift className="mr-2 h-4 w-4" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <Gift className="mr-2 h-4 w-4" />
+                    Submit Item Donation
+                  </>
+                )
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   )
 }

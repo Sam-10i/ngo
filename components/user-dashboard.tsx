@@ -5,8 +5,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Heart, Users, Calendar, Settings, TrendingUp } from "lucide-react"
+import { Heart, Users, Calendar, Settings, TrendingUp, LogOut } from "lucide-react"
 import Link from "next/link"
+import { SimpleLogoutButton } from "@/components/logout-options"
+import { EmergencyLogout, SessionDebugInfo } from "@/components/emergency-logout"
 
 export function UserDashboard() {
   const { data: session, status } = useSession()
@@ -37,20 +39,31 @@ export function UserDashboard() {
     <div className="container mx-auto px-4 py-8">
       {/* Welcome Section */}
       <div className="mb-8">
-        <div className="flex items-center gap-4 mb-4">
-          <Avatar className="h-16 w-16">
-            <AvatarImage src={user?.image || ""} alt={user?.name || "User"} />
-            <AvatarFallback className="text-lg font-semibold bg-primary text-primary-foreground">
-              {userInitials}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">
-              Welcome back, {user?.name?.split(' ')[0] || 'Friend'}! 👋
-            </h1>
-            <p className="text-muted-foreground">
-              Ready to make a difference in your community?
-            </p>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-16 w-16">
+              <AvatarImage src={user?.image || ""} alt={user?.name || "User"} />
+              <AvatarFallback className="text-lg font-semibold bg-primary text-primary-foreground">
+                {userInitials}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">
+                Welcome back, {user?.name?.split(' ')[0] || 'Friend'}! 👋
+              </h1>
+              <p className="text-muted-foreground">
+                Ready to make a difference in your community?
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/profile">
+                <Settings className="h-4 w-4 mr-2" />
+                Profile
+              </Link>
+            </Button>
+            <SimpleLogoutButton variant="outline" size="sm" showIcon={true} text="Sign Out" />
           </div>
         </div>
         <Badge variant="secondary" className="mb-4">
@@ -154,6 +167,12 @@ export function UserDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Debug Section - Remove in production */}
+      <div className="mt-8 space-y-4">
+        <SessionDebugInfo />
+        <EmergencyLogout />
+      </div>
     </div>
   )
 }

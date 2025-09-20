@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { Mail, Calendar, Heart, Settings, Shield, Globe } from "lucide-react"
+import { Mail, Calendar, Heart, Settings, Shield, Globe, LogOut, Monitor } from "lucide-react"
 import Link from "next/link"
+import { SessionManager } from "@/components/session-manager"
+import { LogoutOptions, SimpleLogoutButton } from "@/components/logout-options"
 
 export default function ProfilePage() {
   const { data: session, status } = useSession()
@@ -141,6 +143,75 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Security & Sessions */}
+      <Card className="mb-8">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5" />
+            Security & Sessions
+          </CardTitle>
+          <CardDescription>
+            Manage your account security and active sessions
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <h4 className="font-semibold flex items-center gap-2">
+                <LogOut className="h-4 w-4" />
+                Logout Options
+              </h4>
+              
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium text-sm">Current Session</p>
+                    <p className="text-xs text-muted-foreground">Sign out from this device</p>
+                  </div>
+                  <SimpleLogoutButton variant="outline" size="sm" text="Sign Out" />
+                </div>
+                
+                <div className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium text-sm">All Sessions</p>
+                    <p className="text-xs text-muted-foreground">Sign out from all devices</p>
+                  </div>
+                  <LogoutOptions>
+                    <Monitor className="h-4 w-4 mr-1" />
+                    Options
+                  </LogoutOptions>
+                </div>
+              </div>
+            </div>
+            
+            <div className="space-y-4">
+              <h4 className="font-semibold">Account Security</h4>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span>Last Login:</span>
+                  <span className="text-muted-foreground">Today, 2:30 PM</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Active Sessions:</span>
+                  <span className="text-muted-foreground">2 devices</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Account Status:</span>
+                  <Badge variant="default" className="text-xs">Active</Badge>
+                </div>
+              </div>
+              
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/profile/security">
+                  <Shield className="h-3 w-3 mr-1" />
+                  Manage Sessions
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Recent Activity */}
       <Card>

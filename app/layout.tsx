@@ -4,9 +4,11 @@ import { Inter } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import { Navigation } from "@/components/navigation"
+import { DashboardNav } from "@/components/dashboard-nav"
 import { Suspense } from "react"
 import { PageTransition } from "@/components/page-transition"
 import Providers from "./providers"
+import { ConditionalNavigation } from "@/components/conditional-navigation"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -29,6 +31,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`font-sans ${inter.variable} antialiased`}>
         <Providers>
+          <ConditionalNavigation />
           {children}
         </Providers>
         <Analytics />

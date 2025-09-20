@@ -1,7 +1,8 @@
 "use client"
 
-import { signIn, signOut, useSession, getProviders } from "next-auth/react"
+import { signIn, useSession, getProviders } from "next-auth/react"
 import { Button } from "@/components/ui/button"
+import { LogoutDialog } from "@/components/logout-dialog"
 import { useEffect, useState } from "react"
 
 export function AuthButtons() {
@@ -20,7 +21,14 @@ export function AuthButtons() {
 		return (
 			<div className="flex items-center gap-2">
 				<span className="text-sm">{data?.user?.name}</span>
-				<Button variant="outline" size="sm" onClick={() => signOut()}>Sign out</Button>
+				<LogoutDialog 
+					redirectTo="/"
+					showConfirmation={true}
+					variant="outline"
+					size="sm"
+				>
+					Sign out
+				</LogoutDialog>
 			</div>
 		)
 	}

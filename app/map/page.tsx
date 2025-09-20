@@ -186,7 +186,7 @@ export default function MapPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl text-primary">{selectedNGO.name}</CardTitle>
-                    <CardDescription className="flex items-center gap-1 mt-1">
+                    <CardDescription className="flex items-center gap-1">
                       <MapPin className="h-4 w-4" />
                       {selectedNGO.location} • {selectedNGO.distance}
                     </CardDescription>

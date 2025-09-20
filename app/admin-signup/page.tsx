@@ -29,6 +29,9 @@ export default function AdminSignupPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [selectedLocation, setSelectedLocation] = useState<NGOLocation | null>(null)
+  // Manual coordinate inputs (kept in sync with map selection)
+  const [latInput, setLatInput] = useState<string>("")
+  const [lngInput, setLngInput] = useState<string>("")
   const [formData, setFormData] = useState({
     // Admin details
     adminName: "",
@@ -54,6 +57,8 @@ export default function AdminSignupPage() {
 
   const handleMapClick = (location: { lat: number; lng: number }) => {
     setSelectedLocation(location)
+    setLatInput(location.lat.toString())
+    setLngInput(location.lng.toString())
     // Optionally reverse geocode to get address
     if (window.google?.maps) {
       const geocoder = new window.google.maps.Geocoder()
@@ -69,6 +74,39 @@ export default function AdminSignupPage() {
               ...prev,
               address: results[0].formatted_address
             }))
+          }
+        }
+      )
+    }
+  }
+
+  // Keep manual inputs in sync when map selection changes
+  useEffect(() => {
+    if (selectedLocation) {
+      setLatInput(selectedLocation.lat.toString())
+      setLngInput(selectedLocation.lng.toString())
+    }
+  }, [selectedLocation])
+
+  const applyCoordsFromInput = () => {
+    const lat = parseFloat(latInput)
+    const lng = parseFloat(lngInput)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      toast.error("Enter valid latitude (-90..90) and longitude (-180..180)")
+      return
+    }
+    const loc = { lat, lng }
+    setSelectedLocation(loc)
+
+    // Try reverse geocoding to populate address
+    if (window.google?.maps) {
+      const geocoder = new window.google.maps.Geocoder()
+      geocoder.geocode(
+        { location: { lat, lng } },
+        (results: any, status: any) => {
+          if (status === 'OK' && results?.[0]) {
+            setSelectedLocation({ ...loc, address: results[0].formatted_address })
+            setFormData(prev => ({ ...prev, address: results[0].formatted_address }))
           }
         }
       )
@@ -355,6 +393,41 @@ export default function AdminSignupPage() {
                     showNGOs={false}
                   />
                 </div>
+
+                {/* Manual coordinates input (fallback if map not visible) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="latitude">Latitude</Label>
+                    <Input
+                      id="latitude"
+                      name="latitude"
+                      type="number"
+                      step="any"
+                      placeholder="e.g. 19.0760"
+                      value={latInput}
+                      onChange={(e) => setLatInput(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="longitude">Longitude</Label>
+                    <Input
+                      id="longitude"
+                      name="longitude"
+                      type="number"
+                      step="any"
+                      placeholder="e.g. 72.8777"
+                      value={lngInput}
+                      onChange={(e) => setLngInput(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <Button type="button" className="w-full" onClick={applyCoordsFromInput}>
+                      Set on Map
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">Tip: If the map doesn’t load, you can still enter coordinates above. The location will be saved using these values.</p>
+
                 {selectedLocation && (
                   <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
                     <p className="text-sm font-medium text-green-800">Selected Location:</p>

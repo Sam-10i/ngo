@@ -7,11 +7,15 @@ import type { User } from "@prisma/client"
 
 const providers = []
 
-// Add Google provider if credentials are available
-if (
-	process.env.GOOGLE_CLIENT_ID && 
-	process.env.GOOGLE_CLIENT_SECRET
-) {
+// Add Google provider if credentials are available and not placeholder values
+const isGoogleConfigured = process.env.GOOGLE_CLIENT_ID && 
+	process.env.GOOGLE_CLIENT_SECRET &&
+	process.env.GOOGLE_CLIENT_ID !== "your-google-client-id-here" &&
+	process.env.GOOGLE_CLIENT_SECRET !== "your-google-client-secret-here" &&
+	process.env.GOOGLE_CLIENT_ID.length > 10 &&
+	process.env.GOOGLE_CLIENT_SECRET.length > 10;
+
+if (isGoogleConfigured) {
 	providers.push(
 		Google({
 			clientId: process.env.GOOGLE_CLIENT_ID,
@@ -25,10 +29,22 @@ if (
 				}
 			},
 			httpOptions: {
-				timeout: 10000,
+				timeout: 15000,
+			},
+			profile(profile) {
+				return {
+					id: profile.sub,
+					name: profile.name,
+					email: profile.email,
+					image: profile.picture,
+				}
 			}
 		})
 	)
+	console.log('✅ Google OAuth provider configured successfully');
+} else {
+	console.warn('⚠️  Google OAuth not configured. Please set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local');
+	console.warn('   Run: node scripts/google-oauth-setup.js for guided setup');
 }
 
 // Add Credentials provider for admin login
